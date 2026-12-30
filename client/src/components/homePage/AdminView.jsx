@@ -185,8 +185,9 @@ function AdminView() {
                     <span className="server-list__name">{server.name}</span>
                     <span className="server-list__meta">
                         <FaUserGroup aria-hidden="true" />
-                        {t('admin.serverMeta', { online: server.onlineCount, players: server.playerCount, code: server.code })}
+                        {t('admin.serverMeta', { online: server.onlineCount, players: server.playerCount })}
                     </span>
+                    <code className="admin-server-list__code">{server.code}</code>
                 </div>
                 <FaChevronRight className="server-list__chevron" aria-hidden="true" />
             </button>

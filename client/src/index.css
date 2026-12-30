@@ -1899,6 +1899,48 @@ progress::-moz-progress-bar {
 .admin-modal-body .server-list__link {
   max-width: 100%;
   box-sizing: border-box;
+  color: #102c19;
+}
+
+.admin-server-list .server-list__name {
+  font-weight: 700;
+  text-shadow: none;
+}
+
+.admin-server-list .server-list__meta {
+  font-family: system-ui, sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: 1.35;
+  opacity: 1;
+  text-shadow: none;
+}
+
+.admin-server-list .server-list__meta svg {
+  flex-shrink: 0;
+}
+
+.admin-server-list__code {
+  font-size: 0.875rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 420px) {
+  .modal_content:has(.admin-server-list) {
+    padding: 0.85rem 0.5rem;
+  }
+
+  .admin-server-list .server-list__link {
+    gap: 0.5rem;
+    padding: 0.6rem 0.5rem;
+  }
+}
+
+.admin-modal-body .server-list__empty,
+.admin-modal-body .server-pagination {
+  color: #25334a;
 }
 
 .admin-socket-list__identity > div:last-child strong,
@@ -1928,17 +1970,33 @@ progress::-moz-progress-bar {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
+  gap: 0.85rem;
   padding: 0.4rem 0;
-  font-size: 0.9rem;
+  color: #fff;
+  font: 600 1rem/1.3 "Fredoka One", sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
 .server-pagination .btn-push {
-  padding: 0.55rem 0.9rem;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2rem;
+  padding: 0;
+  border-radius: 0.55rem;
+  font-size: 0.95rem;
+  color: #25334a;
+  box-shadow: 0 3px 0 #858e9d;
+}
+
+.server-pagination .btn-push:active {
+  top: 3px;
 }
 
 .server-pagination .btn-push:disabled {
-  opacity: 0.45;
+  color: #fff;
+  box-shadow: 0 3px 0 #4b4b4b;
+  opacity: 0.55;
   cursor: default;
 }
 

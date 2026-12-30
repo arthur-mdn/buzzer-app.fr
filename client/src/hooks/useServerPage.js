@@ -32,6 +32,9 @@ export function useServerPage(scope, enabled = true, detailCode = null) {
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 const data = await response.json();
                 if (signal.aborted) return;
+                if (!detailCode && !Array.isArray(data?.servers)) {
+                    throw new Error('Invalid server list response');
+                }
                 if (!detailCode && page > 1 && data.servers.length === 0) {
                     setPage(value => value - 1);
                     return;
