@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useUser } from '../../UserContext.jsx';
 import { useSocket } from '../../SocketContext.jsx';
 import config from '../../config';
 import { useToken } from '../../TokenContext.jsx';
@@ -11,7 +10,6 @@ function AdminServerList() {
     const token = useToken();
     const { t } = useLanguage();
     const socket = useSocket();
-    const { userId } = useUser();
     const [userServers, setUserServers] = useState([]);
 
     useWatchedServers(socket, userServers);
@@ -32,7 +30,7 @@ function AdminServerList() {
     useEffect(() => {
         const fetchAdminServers = async () => {
             try {
-                const response = await fetch(config.serverUrl + '/admin-servers', {
+                const response = await fetch(`${config.serverUrl}/admin-servers`, {
                     headers: { Authorization: `Bearer ${token}` },
                 });
                 const servers = await response.json();
@@ -43,7 +41,7 @@ function AdminServerList() {
         };
 
         fetchAdminServers();
-    }, [socket, token, userId]);
+    }, [token]);
 
     return (
         <ServerList

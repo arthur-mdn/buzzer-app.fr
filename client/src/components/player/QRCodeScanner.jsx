@@ -1,5 +1,5 @@
 import { Html5QrcodeScanner } from 'html5-qrcode';
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
 const qrcodeRegionId = "html5qr-code-full-region";
@@ -25,16 +25,14 @@ const createConfig = (props) => {
 const QRCodeScanner = (props) => {
     const { t } = useLanguage();
 
+    const { fps, qrbox, aspectRatio, disableFlip, verbose } = props;
+    const onSuccess = useEffectEvent((...args) => props.qrCodeSuccessCallback(...args));
+    const onError = useEffectEvent((...args) => props.qrCodeErrorCallback?.(...args));
+
     useEffect(() => {
-        // when component mounts
-        const config = createConfig(props);
-        const verbose = props.verbose === true;
-        // Suceess callback is required.
-        if (!(props.qrCodeSuccessCallback)) {
-            throw "qrCodeSuccessCallback is required callback.";
-        }
-        const html5QrcodeScanner = new Html5QrcodeScanner(qrcodeRegionId, config, verbose);
-        html5QrcodeScanner.render(props.qrCodeSuccessCallback, props.qrCodeErrorCallback);
+        const config = createConfig({ fps, qrbox, aspectRatio, disableFlip });
+        const html5QrcodeScanner = new Html5QrcodeScanner(qrcodeRegionId, config, verbose === true);
+        html5QrcodeScanner.render(onSuccess, onError);
 
         // cleanup function when component will unmount
         return () => {
@@ -42,7 +40,7 @@ const QRCodeScanner = (props) => {
                 console.error("Failed to clear html5QrcodeScanner. ", error);
             });
         };
-    }, []);
+    }, [fps, qrbox, aspectRatio, disableFlip, verbose]);
 
     return (
         <div

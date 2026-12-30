@@ -1683,7 +1683,7 @@ export const translations = {
 
 export function translate(language, key, vars = {}) {
   const table = translations[language] || translations.fr;
-  let text = table[key] ?? translations.fr[key] ?? key;
+  const text = table[key] ?? translations.fr[key] ?? key;
   return String(text).replace(/\{(\w+)\}/g, (_, name) => (
     vars[name] == null ? `{${name}}` : String(vars[name])
   ));

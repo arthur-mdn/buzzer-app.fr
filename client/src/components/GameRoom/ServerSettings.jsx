@@ -1,11 +1,10 @@
 // ServerSettings.jsx
-import React, {useState} from 'react';
+import {useState} from 'react';
 import {useGame} from "../../GameContext.jsx";
 import {useSocket} from "../../SocketContext.jsx";
 import {useParams} from "react-router-dom";
 import {FaArrowRotateLeft, FaTrash} from "react-icons/fa6";
 import Modal from "../modal/Modal.jsx";
-import {FaArrowAltCircleDown, FaArrowAltCircleLeft, FaArrowCircleLeft, FaStop} from "react-icons/fa";
 import { useLanguage } from "../../i18n/LanguageContext.jsx";
 
 function ServerSettings() {

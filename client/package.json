@@ -17,25 +17,25 @@
   "dependencies": {
     "date-fns": "^4.4.0",
     "fa6": "^2.0.1",
-    "html5-qrcode": "^2.3.8",
+    "html5-qrcode": "^2.3.9",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-icons": "^5.7.0",
-    "react-router-dom": "^7.18.5",
+    "react-router-dom": "^7.18.8",
     "socket.io-client": "^4.8.4"
   },
   "overrides": {
-    "flatted": "3.4.4",
-    "socket.io-parser": "4.2.7",
-    "ws": "8.22.0"
+    "flatted": "3.6.1",
+    "socket.io-parser": "4.2.8",
+    "ws": "8.23.4"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.6",
-    "@types/react": "^19.3.0",
+    "@biomejs/biome": "^2.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.8"
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
   }
 }

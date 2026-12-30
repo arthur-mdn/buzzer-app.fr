@@ -17,11 +17,15 @@ export function useWatchedServers(socket, servers) {
 
         previousCodes
             .filter((code) => !nextCodes.includes(code))
-            .forEach((code) => socket.emit('unwatchServer', { serverCode: code }));
+            .forEach((code) => {
+                socket.emit('unwatchServer', { serverCode: code });
+            });
 
         nextCodes
             .filter((code) => !previousCodes.includes(code))
-            .forEach((code) => socket.emit('watchServer', { serverCode: code }));
+            .forEach((code) => {
+                socket.emit('watchServer', { serverCode: code });
+            });
 
         watchedCodesRef.current = nextCodes;
     }, [socket, codesKey]);

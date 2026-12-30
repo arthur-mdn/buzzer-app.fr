@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useUser } from '../../UserContext.jsx';
 import { useSocket } from '../../SocketContext.jsx';
 import config from '../../config';
 import { useToken } from '../../TokenContext.jsx';
@@ -10,7 +9,6 @@ import { useLanguage } from '../../i18n/LanguageContext.jsx';
 function PublicServerList() {
     const token = useToken();
     const socket = useSocket();
-    const { userId } = useUser();
     const { t } = useLanguage();
     const [userServers, setUserServers] = useState([]);
 
@@ -32,7 +30,7 @@ function PublicServerList() {
     useEffect(() => {
         const fetchPublicServers = async () => {
             try {
-                const response = await fetch(config.serverUrl + '/public-servers', {
+                const response = await fetch(`${config.serverUrl}/public-servers`, {
                     headers: { Authorization: `Bearer ${token}` },
                 });
                 const servers = await response.json();
@@ -43,7 +41,7 @@ function PublicServerList() {
         };
 
         fetchPublicServers();
-    }, [socket, token, userId]);
+    }, [token]);
 
     return (
         <ServerList

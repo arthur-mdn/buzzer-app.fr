@@ -1,5 +1,4 @@
-// PlayerCount.jsx
-import React from 'react';
+
 import {useGame} from "../../GameContext.jsx";
 
 function PlayerCount() {

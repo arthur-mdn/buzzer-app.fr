@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useUser } from '../../UserContext.jsx';
 import { useParams } from 'react-router-dom';
 import { useSocket } from '../../SocketContext.jsx';
@@ -7,7 +7,7 @@ import Podium from './Podium.jsx';
 import GameWaitMessage from './GameWaitMessage.jsx';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
-function PlayerGameRoom({ serverInfo }) {
+function PlayerGameRoom() {
     const socket = useSocket();
     const { t } = useLanguage();
     const { userId } = useUser();
@@ -32,7 +32,7 @@ function PlayerGameRoom({ serverInfo }) {
                 setMessage(t('game.playerBuzzed', { name: latestBuzzer.userName }));
             }
         }
-    }, [buzzOrder, gameState, serverInfo, setMessage, userId, t]);
+    }, [buzzOrder, gameState, setMessage, userId, t]);
 
     useEffect(() => {
         const unlockIfStillPlayable = ({ server } = {}) => {

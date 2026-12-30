@@ -1,5 +1,5 @@
 // HostGameRoom.jsx
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import {useSocket} from "../../SocketContext.jsx";
 import { useGame } from '../../GameContext.jsx';
@@ -7,7 +7,7 @@ import Podium from './Podium.jsx';
 import GameWaitMessage from './GameWaitMessage.jsx';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
-function HostGameRoom({ serverInfo }) {
+function HostGameRoom() {
     const { serverCode } = useParams();
     const { gameState, message, setMessage, buzzOrder, players, options } = useGame();
     const socket = useSocket();
@@ -19,7 +19,7 @@ function HostGameRoom({ serverInfo }) {
             const latestBuzzer = buzzOrder[0].userName;
             setMessage(t('game.playerBuzzed', { name: latestBuzzer }));
         }
-    }, [buzzOrder, gameState, serverInfo, setMessage, t]);
+    }, [buzzOrder, gameState, setMessage, t]);
 
     // Déplacez vos gestionnaires ici, à l'extérieur de useEffect mais à l'intérieur de GameRoom
     const handleStartGame = () => {

@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import config from '../../config';
 import Modal from '../modal/Modal.jsx';
 import { FaQrcode } from 'react-icons/fa6';
@@ -16,7 +16,7 @@ function Join({ onClose }) {
         const serverCodeRegex = new RegExp(`${config.instanceUrl.replace(/\//g, "\\/")}\\/server\\/([\\w-]+)`);
         const match = decodedText.match(serverCodeRegex);
 
-        if (match && match[1]) {
+        if (match?.[1]) {
             const serverCode = match[1];
             window.location.href = `${config.instanceUrl}/server/${serverCode}`;
         } else {
@@ -44,7 +44,7 @@ function Join({ onClose }) {
         }
 
         try {
-            window.location.href = config.instanceUrl + "/server/" + normalizedJoinCode;
+            window.location.href = `${config.instanceUrl}/server/${normalizedJoinCode}`;
         } catch (error) {
             console.error(error);
             alert(t('common.serverCommError'));

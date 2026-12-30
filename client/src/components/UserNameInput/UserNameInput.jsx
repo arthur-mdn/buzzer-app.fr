@@ -1,5 +1,5 @@
 // UserNameInput.jsx
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import config from "../../config";
 import ProfilePictureChooser from "./ProfilePictureChooser.jsx";
@@ -63,7 +63,7 @@ function UserNameInput({ onSuccess }) {
 
 
         try {
-            const response = await fetch(config.serverUrl+'/registerUser', {
+            const response = await fetch(`${config.serverUrl}/registerUser`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -98,8 +98,6 @@ function UserNameInput({ onSuccess }) {
         }
     };
 
-    const handleImageSelect = (index) => setSelectedImageIndex(index);
-    const handleColorSelect = (color) => setSelectedColor(color);
     return (
         <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
             <nav className={'modal_bg'}>
@@ -129,8 +127,8 @@ function UserNameInput({ onSuccess }) {
                         <label htmlFor={'name'} style={{width:'100%',textAlign:'left'}}>{t('auth.profilePicture')}</label>
                         <div style={{display: 'flex', width: '100%', flexDirection:'column'}}>
                             <ProfilePictureChooser
-                                onImageSelect={handleImageSelect}
-                                onColorSelect={handleColorSelect}
+                                onImageSelect={setSelectedImageIndex}
+                                onColorSelect={setSelectedColor}
                                 collapsibleSmileys
                             />
                         </div>

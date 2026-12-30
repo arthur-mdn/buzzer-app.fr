@@ -80,7 +80,7 @@ function UserHistory() {
     useEffect(() => {
         const fetchUserServers = async () => {
             try {
-                const response = await fetch(config.serverUrl + '/user-servers', {
+                const response = await fetch(`${config.serverUrl}/user-servers`, {
                     headers: { Authorization: `Bearer ${token}` },
                 });
                 const servers = await response.json();
@@ -91,7 +91,7 @@ function UserHistory() {
         };
 
         fetchUserServers();
-    }, [socket, token, userId]);
+    }, [token]);
 
     const toggleSelect = (code) => {
         setSelectedCodes((prev) =>

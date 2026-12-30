@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
     fetchColoredProfileSvg,
     normalizeProfileColor,
@@ -16,7 +16,7 @@ function ProfilePictureViewer({ imageIndex, imageColor, size = '3rem' }) {
         fetchColoredProfileSvg(normalizedIndex, normalizedColor)
             .then((svg) => {
                 if (!cancelled) {
-                    setImageView(svg);
+                    setImageView(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
                 }
             })
             .catch((error) => {
@@ -32,9 +32,10 @@ function ProfilePictureViewer({ imageIndex, imageColor, size = '3rem' }) {
 
     return (
         <div
-            dangerouslySetInnerHTML={{ __html: imageView }}
             style={{ width: size, height: size, borderRadius: '0.6rem', overflow: 'hidden' }}
-        />
+        >
+            {imageView && <img src={imageView} alt="" draggable={false} style={{ display: 'block', width: '100%', height: '100%' }} />}
+        </div>
     );
 }
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import HostGameRoom from './HostGameRoom.jsx';
 import PlayerGameRoom from './PlayerGameRoom.jsx';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -68,7 +68,7 @@ function GameRoom({ currentPing }) {
         leaveInfoRef.current = { socket, userId, serverCode, isObserver };
     }, [socket, userId, serverCode, isObserver]);
 
-    const emitLeave = () => {
+    const emitLeave = useCallback(() => {
         const {
             socket: currentSocket,
             userId: currentUserId,
@@ -83,7 +83,7 @@ function GameRoom({ currentPing }) {
             return;
         }
         currentSocket.emit('userLeaving', { userId: currentUserId, serverCode: currentServerCode });
-    };
+    }, []);
 
     useEffect(() => {
         let cancelled = false;
@@ -159,7 +159,7 @@ function GameRoom({ currentPing }) {
             window.removeEventListener('beforeunload', handleUnload);
             emitLeave();
         };
-    }, []);
+    }, [emitLeave]);
 
     useEffect(() => {
         const handleServerDeleted = (payload) => {
@@ -246,8 +246,8 @@ function GameRoom({ currentPing }) {
                 </button>
                 <Link to="/app" onClick={handleBackClick} className={'btn-push'} style={{ padding: '0.1rem 0.7rem 0.3rem 0.75rem', height: 'fit-content' }}>{'x'}</Link>
             </div>
-            {role === 'host' && <HostGameRoom serverInfo={serverInfo} />}
-            {role === 'participant' && <PlayerGameRoom serverInfo={serverInfo} />}
+            {role === 'host' && <HostGameRoom />}
+            {role === 'participant' && <PlayerGameRoom />}
             {role === 'observer' && <ObserverPanel />}
             <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} style={{ maxWidth: 'none' }}>
                 <div style={{ marginLeft: '15px', display: 'flex', gap: '10px' }}>

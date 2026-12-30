@@ -2096,11 +2096,6 @@ progress::-moz-progress-bar {
   background: #fff;
 }
 
-.avatar-picker__preview-inner svg {
-  width: 100%;
-  height: 100%;
-}
-
 .avatar-picker__preview-img {
   width: 88%;
   height: 88%;

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useUser } from '../../UserContext.jsx';
 import { useGame } from '../../GameContext.jsx';
 import ProfilePictureViewer from '../UserNameInput/ProfilePictureViewer.jsx';
@@ -55,7 +55,7 @@ function PlayerList({ serverInfo }) {
 
     const handleShowPlayerDetails = async (playerId) => {
         try {
-            const response = await fetch(config.serverUrl + `/user-profile/${playerId}`, {
+            const response = await fetch(`${config.serverUrl}/user-profile/${playerId}`, {
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${token}`

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import ProfilePictureViewer from './ProfilePictureViewer.jsx';
 import { FaPen } from 'react-icons/fa6';
 import {
     PROFILE_COLORS,
@@ -6,7 +7,6 @@ import {
     TOTAL_PROFILE_SMILEYS,
     normalizeProfileImageIndex,
     normalizeProfileColor,
-    fetchColoredProfileSvg,
 } from '../../utils/profilePicture.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
@@ -24,7 +24,6 @@ function ProfilePictureChooser({
     const [selectedColor, setSelectedColor] = useState(() =>
         normalizeProfileColor(initialColor ?? DEFAULT_PROFILE_COLOR)
     );
-    const [selectedImage, setSelectedImage] = useState(null);
     const [showSmileyGrid, setShowSmileyGrid] = useState(false);
 
     useEffect(() => {
@@ -39,27 +38,15 @@ function ProfilePictureChooser({
     useEffect(() => {
         onImageSelect?.(selectedImageIndex);
         onColorSelect?.(selectedColor);
-    }, [selectedImageIndex, selectedColor]);
+    }, [selectedImageIndex, selectedColor, onImageSelect, onColorSelect]);
 
-    useEffect(() => {
-        let cancelled = false;
-
-        fetchColoredProfileSvg(selectedImageIndex, selectedColor)
-            .then((svg) => {
-                if (!cancelled) {
-                    setSelectedImage(svg);
-                }
-            })
-            .catch((error) => {
-                if (!cancelled) {
-                    console.error('Error fetching SVG:', error);
-                }
-            });
-
-        return () => {
-            cancelled = true;
-        };
-    }, [selectedImageIndex, selectedColor]);
+    const preview = (
+        <div className="avatar-picker__preview">
+            <div className="avatar-picker__preview-inner">
+                <ProfilePictureViewer imageIndex={selectedImageIndex} imageColor={selectedColor} size="100%" />
+            </div>
+        </div>
+    );
 
     const handleColorSelect = (color) => {
         setSelectedColor(normalizeProfileColor(color));
@@ -112,12 +99,7 @@ function ProfilePictureChooser({
                         aria-expanded={showSmileyGrid}
                         aria-label={showSmileyGrid ? t('avatar.closeSmileyPicker') : t('avatar.editSmiley')}
                     >
-                        <div className="avatar-picker__preview">
-                            <div
-                                className="avatar-picker__preview-inner"
-                                dangerouslySetInnerHTML={{ __html: selectedImage }}
-                            />
-                        </div>
+                        {preview}
                         <span className="avatar-picker__edit-badge" aria-hidden="true">
                             <FaPen />
                         </span>
@@ -128,12 +110,7 @@ function ProfilePictureChooser({
             ) : (
                 <>
                     <p className="avatar-picker__section-title">{t('avatar.preview')}</p>
-                    <div className="avatar-picker__preview">
-                        <div
-                            className="avatar-picker__preview-inner"
-                            dangerouslySetInnerHTML={{ __html: selectedImage }}
-                        />
-                    </div>
+                    {preview}
 
                     <p className="avatar-picker__section-title">{t('avatar.smileyTitle')}</p>
                     {smileyGrid}

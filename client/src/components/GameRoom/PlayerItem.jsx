@@ -1,11 +1,11 @@
-import React, {useEffect} from 'react';
+import {useEffect} from 'react';
 import ProfilePictureViewer from "../UserNameInput/ProfilePictureViewer.jsx";
 import {useSocket} from "../../SocketContext.jsx";
 import {useUser} from "../../UserContext.jsx";
 import config from "../../config";
 import { useLanguage } from "../../i18n/LanguageContext.jsx";
 
-function PlayerItem({ player, onShowDetails, serverInfo, onKickPlayer, onMenuToggle, isOpen }) {
+function PlayerItem({ player, onShowDetails, serverInfo, onMenuToggle, isOpen }) {
     const socket = useSocket();
     const { userId } = useUser();
     const { t } = useLanguage();
@@ -37,8 +37,6 @@ function PlayerItem({ player, onShowDetails, serverInfo, onKickPlayer, onMenuTog
     }, [onMenuToggle]);
 
     return (
-        <>
-
             <li className={"btn-push btn-push-gray"} style={{display: "flex", flexDirection: "row", position:"relative", padding:"0.5rem 0.5rem"}}  onClick={handlePlayerItemClick}>
                 <div style={{display: "flex", flexDirection: "row", gap: "0.5rem",width:'100%'}}>
                     <div>
@@ -94,7 +92,6 @@ function PlayerItem({ player, onShowDetails, serverInfo, onKickPlayer, onMenuTog
 
                 )}
             </li>
-        </>
     )
 }
 

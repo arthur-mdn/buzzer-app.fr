@@ -1,5 +1,5 @@
 // Host.jsx
-import React, {useEffect, useState} from 'react';
+import {useEffect, useState} from 'react';
 import { useNavigate } from "react-router-dom";
 import { useUser } from '../../UserContext.jsx';
 import Modal from "../modal/Modal.jsx";
@@ -46,9 +46,9 @@ function Host({ onClose }) {
             }
 
             const token = getStorageItem(STORAGE_KEYS.token);
-            console.log(autoRestartAfterDecline + " " + deductPointOnWrongAnswer + " " + isPublic + " " + answerPoint + " " + winPoint)
+            console.log(`${autoRestartAfterDecline} ${deductPointOnWrongAnswer} ${isPublic} ${answerPoint} ${winPoint}`)
 
-            const response = await fetch(config.serverUrl + '/create-server', { // Assurez-vous que l'URL est correcte
+            const response = await fetch(`${config.serverUrl}/create-server`, { // Assurez-vous que l'URL est correcte
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

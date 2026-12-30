@@ -22,12 +22,6 @@ export async function fetchColoredProfileSvg(imageNumber, color) {
     if (!response.ok) {
         throw new Error(`Failed to load smiley ${imageNumber}`);
     }
-    let svgText = await response.text();
-    const uniqueClassId = `cls-1-${imageNumber}-${color.replace(/#/g, '')}`;
-    svgText = svgText.replace(/cls-1/g, uniqueClassId);
-    svgText = svgText.replace(
-        new RegExp(`(\\.${uniqueClassId}\\s*\\{\\s*fill\\s*:)[^;}]*(;?\\s*\\})`, 'g'),
-        `$1 ${color}$2`
-    );
-    return svgText;
+    const svgText = await response.text();
+    return svgText.replace(/(\.cls-1\s*\{\s*fill\s*:)[^;}]*/, `$1 ${color}`);
 }
