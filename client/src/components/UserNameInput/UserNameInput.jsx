@@ -28,15 +28,11 @@ function UserNameInput({ onSuccess }) {
 
 // Supprimez les espaces au début et à la fin de la chaîne
         const trimmedUserName = tempUserName.trim();
-        let trimmedPassword = tempPassword.trim();
+        const trimmedPassword = tempPassword.trim();
 // Vérifiez si la chaîne est vide après suppression des espaces
         if (!trimmedUserName) {
             alert(t('auth.nameEmpty'));
             return;
-        }
-
-        if (!trimmedPassword) {
-            trimmedPassword = "basic";
         }
 
 // Vérifiez la longueur de la chaîne
@@ -70,7 +66,7 @@ function UserNameInput({ onSuccess }) {
                 },
                 body: JSON.stringify({
                     userName: trimmedUserName,
-                    userPassword: trimmedPassword,
+                    userPassword: trimmedPassword || undefined,
                     userPictureSmiley: selectedImageIndex,
                     userPictureColor: selectedColor,
                     userLanguage: getStorageItem(STORAGE_KEYS.language) || language,

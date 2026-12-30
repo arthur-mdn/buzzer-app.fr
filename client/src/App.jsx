@@ -1,10 +1,8 @@
 //App.js
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { lazy, Suspense, useEffect, useState, useRef, useCallback } from 'react';
 import io from 'socket.io-client';
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useParams } from 'react-router-dom';
 import NotFound from './components/NotFound.jsx';
-import GameRoom from './components/GameRoom/GameRoom.jsx';
-import HomePage from './components/homePage/HomePage.jsx';
 import LandingPage from './components/landing/LandingPage.jsx';
 import UserNameInput from './components/UserNameInput/UserNameInput.jsx';
 import AppBootScreen from './components/AppBootScreen.jsx';
@@ -18,6 +16,9 @@ import config from './config.js';
 import { normalizeProfileColor, normalizeProfileImageIndex } from './utils/profilePicture.js';
 import { STORAGE_KEYS, clearAuthStorage, getStorageItem } from './utils/storage.js';
 import { authenticateWithStoredToken } from './utils/auth.js';
+
+const GameRoom = lazy(() => import('./components/GameRoom/GameRoom.jsx'));
+const HomePage = lazy(() => import('./components/homePage/HomePage.jsx'));
 
 function getInitialStatus() {
     return getStorageItem(STORAGE_KEYS.token) ? 'initial' : 'noToken';
@@ -59,7 +60,9 @@ function AuthenticatedShell({
             <TokenProvider token={token}>
                 <SocketProvider socket={socketRef}>
                     <ThemeProvider userBackground={userBackground} setUserBackground={setUserBackground}>
-                        <Outlet />
+                        <Suspense fallback={<AppBootScreen />}>
+                            <Outlet />
+                        </Suspense>
                     </ThemeProvider>
                 </SocketProvider>
             </TokenProvider>
