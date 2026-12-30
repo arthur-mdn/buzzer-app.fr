@@ -33,6 +33,7 @@ const userSchema = new Schema({
         type: Date,
         default: Date.now
     },
+    lastSeenAt: Date,
     socketId: {
         type: String,
         default: null
@@ -73,6 +74,8 @@ const userSchema = new Schema({
         maxlength: 8,
     },
 });
+
+userSchema.index({ socketId: 1 }, { partialFilterExpression: { socketId: { $type: 'string' } } });
 
 module.exports = mongoose.model('User', userSchema);
 module.exports.USER_LANGUAGES = USER_LANGUAGES;

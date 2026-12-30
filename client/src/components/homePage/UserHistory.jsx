@@ -1,25 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import { FaTrash } from 'react-icons/fa6';
-import { useUser } from '../../UserContext.jsx';
 import { useSocket } from '../../SocketContext.jsx';
-import config from '../../config';
-import { useToken } from '../../TokenContext.jsx';
 import ServerList from './ServerList.jsx';
 import Modal from '../modal/Modal.jsx';
-import { useWatchedServers } from '../../hooks/useWatchedServers.js';
+import { useServerPage } from '../../hooks/useServerPage.js';
+import ServerPage from './ServerPage.jsx';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
 function UserHistory() {
-    const token = useToken();
     const socket = useSocket();
-    const { userId } = useUser();
     const { t } = useLanguage();
-    const [userServers, setUserServers] = useState([]);
+    const data = useServerPage('user');
+    const { servers: userServers, refresh } = data;
     const [selectedCodes, setSelectedCodes] = useState([]);
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [isRemoving, setIsRemoving] = useState(false);
-
-    useWatchedServers(socket, userServers);
 
     const allCodes = useMemo(
         () => userServers.map((server) => server.code).filter(Boolean),
@@ -36,18 +31,6 @@ function UserHistory() {
     }, [allCodes]);
 
     useEffect(() => {
-        const onPlayersUpdate = (updatedServer) => {
-            setUserServers((prevServers) =>
-                prevServers
-                    .map((server) =>
-                        server._id === updatedServer._id ? updatedServer : server
-                    )
-                    .filter((server) =>
-                        server.players?.some((player) => player.user?.userId === userId)
-                    )
-            );
-        };
-
         const onHistoryRemoved = ({ codes } = {}) => {
             const removed = Array.isArray(codes) ? codes : [];
             setIsRemoving(false);
@@ -55,43 +38,13 @@ function UserHistory() {
             if (removed.length === 0) {
                 return;
             }
-            setUserServers((prev) => prev.filter((server) => !removed.includes(server.code)));
+            refresh();
             setSelectedCodes((prev) => prev.filter((code) => !removed.includes(code)));
         };
 
-        const onServerDeleted = ({ serverCode } = {}) => {
-            if (!serverCode) {
-                return;
-            }
-            setUserServers((prev) => prev.filter((server) => server.code !== serverCode));
-            setSelectedCodes((prev) => prev.filter((code) => code !== serverCode));
-        };
-
-        socket.on('playersUpdate', onPlayersUpdate);
         socket.on('historyRemoved', onHistoryRemoved);
-        socket.on('serverDeleted', onServerDeleted);
-        return () => {
-            socket.off('playersUpdate', onPlayersUpdate);
-            socket.off('historyRemoved', onHistoryRemoved);
-            socket.off('serverDeleted', onServerDeleted);
-        };
-    }, [socket, userId]);
-
-    useEffect(() => {
-        const fetchUserServers = async () => {
-            try {
-                const response = await fetch(`${config.serverUrl}/user-servers`, {
-                    headers: { Authorization: `Bearer ${token}` },
-                });
-                const servers = await response.json();
-                setUserServers(Array.isArray(servers) ? servers : []);
-            } catch (error) {
-                console.error('Error fetching user servers:', error);
-            }
-        };
-
-        fetchUserServers();
-    }, [token]);
+        return () => socket.off('historyRemoved', onHistoryRemoved);
+    }, [socket, refresh]);
 
     const toggleSelect = (code) => {
         setSelectedCodes((prev) =>
@@ -137,13 +90,15 @@ function UserHistory() {
                 </div>
             )}
 
-            <ServerList
-                servers={userServers}
-                emptyMessage={t('salons.historyEmpty')}
-                selectable
-                selectedCodes={selectedCodes}
-                onToggleSelect={toggleSelect}
-            />
+            <ServerPage data={data}>
+                <ServerList
+                    servers={userServers}
+                    emptyMessage={t('salons.historyEmpty')}
+                    selectable
+                    selectedCodes={selectedCodes}
+                    onToggleSelect={toggleSelect}
+                />
+            </ServerPage>
 
             <Modal
                 title={t('common.confirm')}

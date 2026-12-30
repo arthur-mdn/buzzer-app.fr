@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaChevronDown, FaChevronRight, FaEye, FaPlug, FaShieldHalved, FaUser, FaUserGroup } from 'react-icons/fa6';
+import { FaChevronRight, FaEye, FaPlug, FaShieldHalved, FaUser, FaUserGroup } from 'react-icons/fa6';
 import { useSocket } from '../../SocketContext.jsx';
 import { useToken } from '../../TokenContext.jsx';
 import { useUser } from '../../UserContext.jsx';
@@ -8,8 +8,8 @@ import config from '../../config.js';
 import Modal from '../modal/Modal.jsx';
 import BlasonServerViewer from '../host/BlasonServerViewer.jsx';
 import ProfilePictureViewer from '../UserNameInput/ProfilePictureViewer.jsx';
-import { countOnlinePlayers, sortServersByRecency } from '../../utils/serverList.js';
-import { useWatchedServers } from '../../hooks/useWatchedServers.js';
+import { useServerPage } from '../../hooks/useServerPage.js';
+import ServerPage from './ServerPage.jsx';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { formatDateParts } from '../../i18n/formatDate.js';
 
@@ -27,10 +27,6 @@ function formatConnectedSince(connectedAt, t) {
     }
     const hours = Math.floor(minutes / 60);
     return t('admin.durationHours', { h: hours, m: minutes % 60 });
-}
-
-function hasPlayers(server) {
-    return (server?.players?.length ?? 0) > 0;
 }
 
 function hasProfilePicture(picture) {
@@ -63,58 +59,23 @@ function AdminView() {
 
     const [openPanel, setOpenPanel] = useState(null);
     const [sockets, setSockets] = useState([]);
-    const [servers, setServers] = useState([]);
-    const [selectedServer, setSelectedServer] = useState(null);
+    const [detailCode, setDetailCode] = useState(null);
+    const data = useServerPage('admin', openPanel === 'servers', detailCode);
+    const { servers, detail: selectedServer } = data;
     const [confirmAction, setConfirmAction] = useState(null);
-    const [showEmptyServers, setShowEmptyServers] = useState(false);
     const [profileDetails, setProfileDetails] = useState(null);
-
-    const watchingServers = openPanel === 'servers' || Boolean(selectedServer);
-    useWatchedServers(socket, watchingServers ? servers : []);
 
     const refreshSockets = useCallback(() => {
         socket.emit('adminGetSockets');
     }, [socket]);
 
-    const fetchServers = useCallback(async () => {
-        try {
-            const response = await fetch(`${config.serverUrl}/admin-servers`, {
-                headers: { Authorization: `Bearer ${token}` },
-            });
-            const data = await response.json();
-            setServers(Array.isArray(data) ? data : []);
-        } catch (error) {
-            console.error('Error fetching admin servers:', error);
-        }
-    }, [token]);
-
-    const openServerDetail = useCallback(async (serverCode) => {
-        try {
-            const response = await fetch(`${config.serverUrl}/admin/server/${encodeURIComponent(serverCode)}`, {
-                headers: { Authorization: `Bearer ${token}` },
-            });
-            const contentType = response.headers.get('content-type') || '';
-            if (!response.ok || !contentType.includes('application/json')) {
-                const text = await response.text();
-                console.error('Error fetching admin server detail:', response.status, text.slice(0, 200));
-                return;
-            }
-            const data = await response.json();
-            if (data.success) {
-                setSelectedServer(data.server);
-            }
-        } catch (error) {
-            console.error('Error fetching admin server detail:', error);
-        }
-    }, [token]);
-
     const backToServers = useCallback(() => {
-        setSelectedServer(null);
+        setDetailCode(null);
         setOpenPanel('servers');
     }, []);
 
     const closeServersFlow = useCallback(() => {
-        setSelectedServer(null);
+        setDetailCode(null);
         setOpenPanel(null);
     }, []);
 
@@ -154,36 +115,6 @@ function AdminView() {
         };
     }, [socket, openPanel, refreshSockets]);
 
-    useEffect(() => {
-        if (openPanel !== 'servers' && !selectedServer) {
-            return undefined;
-        }
-
-        const onPlayersUpdate = (updatedServer) => {
-            setServers((prev) =>
-                prev.map((server) => (server._id === updatedServer._id ? updatedServer : server))
-            );
-            if (selectedServer?.code === updatedServer.code) {
-                openServerDetail(updatedServer.code);
-            }
-        };
-
-        socket.on('playersUpdate', onPlayersUpdate);
-
-        if (openPanel === 'servers' && !selectedServer) {
-            fetchServers();
-            const interval = setInterval(fetchServers, 5000);
-            return () => {
-                socket.off('playersUpdate', onPlayersUpdate);
-                clearInterval(interval);
-            };
-        }
-
-        return () => {
-            socket.off('playersUpdate', onPlayersUpdate);
-        };
-    }, [socket, openPanel, selectedServer?.code, fetchServers, openServerDetail, selectedServer]);
-
     const runConfirmedAction = () => {
         if (!confirmAction) {
             return;
@@ -202,27 +133,16 @@ function AdminView() {
                 serverCode: selectedServer.code,
                 playerId: confirmAction.playerId,
             });
-            setTimeout(() => openServerDetail(selectedServer.code), 300);
         } else if (confirmAction.type === 'join' && confirmAction.serverCode) {
             const code = confirmAction.serverCode;
             setConfirmAction(null);
-            setSelectedServer(null);
+            setDetailCode(null);
             setOpenPanel(null);
             navigate(`/server/${code}`);
             return;
         }
         setConfirmAction(null);
     };
-
-    const sortedServers = useMemo(() => sortServersByRecency(servers), [servers]);
-    const occupiedServers = useMemo(
-        () => sortedServers.filter((server) => hasPlayers(server)),
-        [sortedServers]
-    );
-    const emptyServers = useMemo(
-        () => sortedServers.filter((server) => !hasPlayers(server)),
-        [sortedServers]
-    );
 
     const confirmMessage = (() => {
         if (!confirmAction) {
@@ -258,14 +178,14 @@ function AdminView() {
                 type="button"
                 className="server-list__link"
                 style={{ width: '100%', border: 'none', cursor: 'pointer', textAlign: 'left' }}
-                onClick={() => openServerDetail(server.code)}
+                onClick={() => setDetailCode(server.code)}
             >
                 <BlasonServerViewer imageIndex={server.blason?.blason} size="3.25rem" />
                 <div className="server-list__info">
                     <span className="server-list__name">{server.name}</span>
                     <span className="server-list__meta">
                         <FaUserGroup aria-hidden="true" />
-                        {t('admin.serverMeta', { online: countOnlinePlayers(server), players: server.players?.length || 0, code: server.code })}
+                        {t('admin.serverMeta', { online: server.onlineCount, players: server.playerCount, code: server.code })}
                     </span>
                 </div>
                 <FaChevronRight className="server-list__chevron" aria-hidden="true" />
@@ -390,54 +310,32 @@ function AdminView() {
 
             <Modal
                 title={t('admin.menuServers')}
-                isOpen={openPanel === 'servers' && !selectedServer}
+                isOpen={openPanel === 'servers' && !detailCode}
                 onClose={closeServersFlow}
                 maxHeight="min(85dvh, calc(100dvh - 2rem))"
             >
                 <div className="modal_content admin-modal-body">
-                    {occupiedServers.length === 0 ? (
-                        <p className="server-list__empty">{t('admin.noActiveServers')}</p>
-                    ) : (
-                        <ul className="server-list admin-server-list">
-                            {occupiedServers.map(renderServerButton)}
-                        </ul>
-                    )}
-
-                    {emptyServers.length > 0 && (
-                        <div className="admin-empty-servers">
-                            <button
-                                type="button"
-                                className="admin-empty-servers__toggle"
-                                onClick={() => setShowEmptyServers((open) => !open)}
-                                aria-expanded={showEmptyServers}
-                            >
-                                <span>{t('admin.emptyServers', { count: emptyServers.length })}</span>
-                                <FaChevronDown
-                                    aria-hidden="true"
-                                    style={{
-                                        transform: showEmptyServers ? 'rotate(180deg)' : 'none',
-                                        transition: 'transform 0.15s ease',
-                                    }}
-                                />
-                            </button>
-                            {showEmptyServers && (
-                                <ul className="server-list admin-server-list">
-                                    {emptyServers.map(renderServerButton)}
-                                </ul>
-                            )}
-                        </div>
-                    )}
+                    <ServerPage data={data}>
+                        {servers.length === 0 ? (
+                            <p className="server-list__empty">{t('admin.noActiveServers')}</p>
+                        ) : (
+                            <ul className="server-list admin-server-list">
+                                {servers.map(renderServerButton)}
+                            </ul>
+                        )}
+                    </ServerPage>
                 </div>
             </Modal>
 
             <Modal
                 title={selectedServer ? selectedServer.name : t('admin.roomTitle')}
-                isOpen={Boolean(selectedServer)}
+                isOpen={Boolean(detailCode)}
                 onBack={backToServers}
                 onClose={closeServersFlow}
                 maxHeight="min(85dvh, calc(100dvh - 2rem))"
             >
-                {selectedServer && (
+                {(data.error || !selectedServer) && <ServerPage data={data} />}
+                {!data.error && selectedServer && (
                     <div className="modal_content admin-modal-body" style={{ alignItems: 'stretch' }}>
                         <p style={{ margin: 0 }}>
                             {t('admin.code')} <strong>{selectedServer.code}</strong> · {t('admin.status')} {t(`game.status.${selectedServer.gameStatus}`)}

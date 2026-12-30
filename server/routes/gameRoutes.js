@@ -67,6 +67,7 @@ router.post('/create-server', authenticateToken, createServerLimiter, async (req
         const serverCode = generateUniqueCode();
         const server = new GameServer({
             name: serverName.trim(),
+            lastActivityAt: new Date(),
             code: serverCode,
             hostId: req.userId,
             gameStatus: "waiting",

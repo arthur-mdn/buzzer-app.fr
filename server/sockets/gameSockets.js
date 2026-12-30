@@ -6,6 +6,8 @@ const { USER_PUBLIC_FIELDS } = require('../others/userPublicFields');
 const { sanitizeOptions } = require('../others/sanitizeOptions');
 const { allowExpensiveSocketEvent } = require('../others/socketRateLimit');
 const presence = require('../others/presence');
+const { activeServersFilter, PAGE_SIZE } = require('../others/serverList');
+const { flushScores } = require('../others/scoreLog');
 
 module.exports = function(io) {
     io.on('connection', (socket) => {
@@ -66,13 +68,22 @@ module.exports = function(io) {
             return `watch:${serverCode}`;
         }
 
+        function notifyLists(serverCode) {
+            io.to(watchRoom(serverCode)).to('admin:servers').emit('serverListChanged', { serverCode });
+        }
+
+        function notifyDetail(serverCode) {
+            io.to(`admin:detail:${serverCode}`).emit('serverDetailChanged', { serverCode });
+        }
+
         async function emitPlayersUpdate(serverCode, serverId) {
+            notifyLists(serverCode);
+            notifyDetail(serverCode);
+            if (!io.sockets.adapter.rooms.has(serverCode)) return;
             const populatedServer = await populateServer(GameServer.findById(serverId)).lean();
             if (populatedServer) {
                 io.to(serverCode).emit('playersUpdate', populatedServer);
-                io.to(watchRoom(serverCode)).emit('playersUpdate', populatedServer);
             }
-            return populatedServer;
         }
 
         function getPlayerUserId(player) {
@@ -123,37 +134,31 @@ module.exports = function(io) {
             });
         }
 
-        async function setUserStateInServers(user, state) {
-            const servers = await GameServer.find({
-                'players.user': user._id,
-                status: { $ne: 'del' }
-            }).select('_id code');
-
+        async function setUserOffline(user, serverCode) {
+            const filter = {
+                ...activeServersFilter(),
+                players: { $elemMatch: { user: user._id, state: 'online' } },
+            };
+            if (serverCode) filter.code = serverCode;
+            const servers = await GameServer.find(filter).select('_id code').lean();
             for (const server of servers) {
-                const updated = await GameServer.findOneAndUpdate(
-                    {
-                        _id: server._id,
-                        'players.user': user._id,
-                        status: { $ne: 'del' }
-                    },
-                    { $set: { 'players.$.state': state } },
-                    { new: true }
-                ).select('_id code');
-
-                if (updated) {
-                    await cleanupDuplicatePlayers(updated._id);
-                    await emitPlayersUpdate(updated.code, updated._id);
+                const result = await GameServer.updateOne(
+                    { ...filter, _id: server._id },
+                    { $set: { 'players.$[p].state': 'offline' } },
+                    { arrayFilters: [{ 'p.user': user._id }], timestamps: false }
+                );
+                if (result.modifiedCount) {
+                    await emitPlayersUpdate(server.code, server._id);
                 }
             }
         }
 
-        async function handleUserDisconnect(socketId) {
-            const user = await User.findOne({ socketId });
-            if (user) {
-                await setUserStateInServers(user, 'offline');
-            } else {
-                console.log("user not found");
-            }
+        async function handleUserDisconnect(socketId, serverCode) {
+            const user = await User.findOneAndUpdate(
+                { socketId },
+                { $max: { lastSeenAt: new Date() } }
+            ).select('_id').lean();
+            if (user) await setUserOffline(user, serverCode);
         }
 
         async function getAuthenticatedUser() {
@@ -173,9 +178,9 @@ module.exports = function(io) {
 
         async function buildAdminOverview() {
             const [activeServers, gamesInProgress] = await Promise.all([
-                GameServer.countDocuments({ status: { $ne: 'del' } }),
+                GameServer.countDocuments(activeServersFilter()),
                 GameServer.countDocuments({
-                    status: { $ne: 'del' },
+                    ...activeServersFilter(),
                     gameStatus: { $in: ['inProgress', 'buzzed'] },
                 }),
             ]);
@@ -197,7 +202,7 @@ module.exports = function(io) {
             const server = await GameServer.findOne({
                 code: serverCode,
                 status: { $ne: 'del' }
-            });
+            }).select('hostId').lean();
             if (!server) {
                 return null;
             }
@@ -214,60 +219,55 @@ module.exports = function(io) {
                 return null;
             }
 
-            return retryOnVersionError(async () => {
-                const server = await populateServer(GameServer.findOne({
-                    code: serverCode,
-                    status: { $ne: 'del' },
-                    gameStatus: 'buzzed'
-                }));
+            const saved = await retryOnVersionError(async () => {
+                const server = await GameServer.findOne({
+                    code: serverCode, status: { $ne: 'del' }, gameStatus: 'buzzed',
+                }).select('+pendingScores').populate({ path: 'buzzOrder', select: 'userId' });
+                const first = server?.buzzOrder[0];
+                if (!first || first.userId !== answeredUserId) return null;
 
-                if (!server || !Array.isArray(server.buzzOrder) || server.buzzOrder.length === 0) {
-                    return null;
-                }
-
-                const firstBuzzed = server.buzzOrder[0];
-                if (!firstBuzzed || firstBuzzed.userId !== answeredUserId) {
-                    return null;
-                }
-
+                const player = server.players.find(p => p.user?.equals(first._id));
+                const now = new Date();
+                const before = player?.score;
                 if (accept) {
-                    const player = server.players.find(p => p.user?.userId === answeredUserId);
-                    if (player) {
-                        player.score += bonus
-                            ? (server.options.answerPoint + 1)
-                            : server.options.answerPoint;
-                        if (player.score >= server.options.winPoint) {
-                            server.gameStatus = 'win';
-                            player.wins += 1;
-                            server.buzzOrder = [];
-                            await server.save();
-                            return populateServer(GameServer.findOne({ code: serverCode }));
-                        }
-                    }
+                    if (!player) return null;
+                    player.score += server.options.answerPoint + (bonus ? 1 : 0);
                     server.buzzOrder = [];
                     server.gameStatus = 'waiting';
-                } else {
-                    if (server.options.deductPointOnWrongAnswer) {
-                        const player = server.players.find(p => p.user?.userId === answeredUserId);
-                        if (player) {
-                            player.score = Math.max(0, player.score - 1);
-                        }
+                    if (player.score >= server.options.winPoint) {
+                        server.gameStatus = 'win';
+                        player.wins += 1;
                     }
-
-                    server.buzzOrder = server.buzzOrder.filter((buzzedUser) => {
-                        return buzzedUser.userId !== answeredUserId;
-                    });
-
+                } else {
+                    if (player && server.options.deductPointOnWrongAnswer) {
+                        player.score = Math.max(0, player.score - 1);
+                    }
+                    server.buzzOrder = server.buzzOrder.slice(1);
                     if (server.buzzOrder.length === 0) {
                         server.gameStatus = server.options.autoRestartAfterDecline
-                            ? 'inProgress'
-                            : 'waiting';
+                            ? 'inProgress' : 'waiting';
                     }
                 }
 
+                server.lastActivityAt = now;
+                if (player && before !== player.score) {
+                    player.lastScoreAt = now;
+                    server.pendingScores ??= [];
+                    server.pendingScores.push({
+                        server: server._id, user: player.user,
+                        kind: accept ? (bonus ? 'bonus' : 'answer') : 'penalty',
+                        delta: player.score - before, scoreAfter: player.score, awardedAt: now,
+                    });
+                }
+                // A concurrent validation must re-read the queue before awarding points.
+                server.increment();
                 await server.save();
-                return populateServer(GameServer.findOne({ code: serverCode }));
+                return server;
             });
+            if (!saved) return null;
+            await flushScores(saved._id, saved.pendingScores?.toObject());
+            notifyDetail(serverCode);
+            return populateServer(GameServer.findById(saved._id));
         }
 
         safeOn('updateSocketId', async () => {
@@ -278,10 +278,11 @@ module.exports = function(io) {
 
             if (user.socketId && user.socketId !== socket.id && io.sockets.sockets.has(user.socketId)) {
                 io.sockets.sockets.get(user.socketId).emit('forceDisconnect');
-                await setUserStateInServers(user, 'offline');
+                await setUserOffline(user);
             }
 
             user.socketId = socket.id;
+            user.lastSeenAt = new Date();
             await user.save();
             presence.updateSocketProfile(socket.id, {
                 userName: user.userName,
@@ -304,6 +305,7 @@ module.exports = function(io) {
             }
 
             user.socketId = socket.id;
+            user.lastSeenAt = new Date();
             await user.save();
 
             let server = await GameServer.findOneAndUpdate(
@@ -312,8 +314,8 @@ module.exports = function(io) {
                     status: { $ne: 'del' },
                     'players.user': user._id
                 },
-                { $set: { 'players.$.state': 'online' } },
-                { new: true }
+                { $set: { 'players.$.state': 'online', lastActivityAt: new Date() } },
+                { returnDocument: 'after' }
             ).select('_id code hostId');
 
             if (!server) {
@@ -334,6 +336,7 @@ module.exports = function(io) {
                         players: { $not: { $elemMatch: { user: user._id } } }
                     },
                     {
+                        $set: { lastActivityAt: new Date() },
                         $push: {
                             players: {
                                 user: user._id,
@@ -342,7 +345,7 @@ module.exports = function(io) {
                             }
                         }
                     },
-                    { new: true }
+                    { returnDocument: 'after' }
                 ).select('_id code');
 
                 if (!server) {
@@ -352,8 +355,8 @@ module.exports = function(io) {
                             status: { $ne: 'del' },
                             'players.user': user._id
                         },
-                        { $set: { 'players.$.state': 'online' } },
-                        { new: true }
+                        { $set: { 'players.$.state': 'online', lastActivityAt: new Date() } },
+                        { returnDocument: 'after' }
                     ).select('_id code');
                 }
             }
@@ -364,6 +367,10 @@ module.exports = function(io) {
             }
 
             await cleanupDuplicatePlayers(server._id);
+            if (!socket.connected) {
+                await handleUserDisconnect(socket.id, serverCode);
+                return;
+            }
             socket.join(serverCode);
             presence.addJoinedServer(socket.id, serverCode);
             await emitPlayersUpdate(serverCode, server._id);
@@ -405,39 +412,38 @@ module.exports = function(io) {
             presence.removeJoinedServer(socket.id, serverCode);
         }, 'An error occurred while unobserving the server');
 
-        safeOn('watchServer', async (payload) => {
-            const serverCode = typeof payload === 'string' ? payload : payload?.serverCode;
-            if (!serverCode || typeof serverCode !== 'string') {
-                return;
-            }
+        // One subscription per visible page. Invalidate summaries without broadcasting profiles.
+        let watchVersion = 0;
+        let watchedRooms = [];
+        function clearWatch() {
+            watchVersion++;
+            for (const room of watchedRooms) socket.leave(room);
+            watchedRooms = [];
+        }
 
+        safeOn('unwatchServers', clearWatch);
+        safeOn('watchServers', rateLimited('watchServers', async ({ scope, codes, detail }) => {
+            clearWatch();
+            const version = watchVersion;
             const user = await getAuthenticatedUser();
-            if (!user) {
-                return;
+            if (!user) return;
+            let rooms;
+            if (scope === 'admin') {
+                if (user.userRole !== 'admin') return;
+                rooms = typeof detail === 'string' && detail ? [`admin:detail:${detail}`] : ['admin:servers'];
+            } else {
+                if (!Array.isArray(codes) || codes.length > PAGE_SIZE) return;
+                const visible = await GameServer.find({
+                    code: { $in: codes.filter(code => typeof code === 'string') },
+                    status: { $ne: 'del' },
+                    ...(scope === 'public' ? { 'options.isPublic': true } : { 'players.user': user._id }),
+                }).select('code').lean();
+                rooms = visible.map(server => watchRoom(server.code));
             }
-
-            const server = await GameServer.findOne({
-                code: serverCode,
-                status: { $ne: 'del' },
-                $or: [
-                    { 'options.isPublic': true },
-                    { 'players.user': user._id },
-                    { hostId: user.userId }
-                ]
-            }).select('code');
-
-            if (server) {
-                socket.join(watchRoom(serverCode));
-            }
-        }, 'An error occurred while watching the server');
-
-        safeOn('unwatchServer', async (payload) => {
-            const serverCode = typeof payload === 'string' ? payload : payload?.serverCode;
-            if (!serverCode || typeof serverCode !== 'string') {
-                return;
-            }
-            socket.leave(watchRoom(serverCode));
-        }, 'An error occurred while unwatching the server');
+            if (version !== watchVersion || !socket.connected) return;
+            watchedRooms = rooms;
+            if (rooms.length) socket.join(rooms);
+        }), 'An error occurred while watching servers');
 
         safeOn('startGame', async ({ serverCode }) => {
             const auth = await assertHostOrAdmin(serverCode);
@@ -451,6 +457,7 @@ module.exports = function(io) {
                 if (!server) {
                     return null;
                 }
+                server.lastActivityAt = new Date();
                 server.gameStatus = 'inProgress';
                 server.buzzOrder = [];
                 await server.save();
@@ -458,6 +465,7 @@ module.exports = function(io) {
             });
 
             if (updated) {
+                notifyDetail(serverCode);
                 io.to(serverCode).emit('gameStarted', { serverCode });
             }
         }, 'An error occurred while starting the game');
@@ -477,6 +485,7 @@ module.exports = function(io) {
                 if (!doc) {
                     return null;
                 }
+                doc.lastActivityAt = new Date();
                 doc.gameStatus = 'waiting';
                 doc.buzzOrder = [];
                 doc.players.forEach(player => {
@@ -486,6 +495,7 @@ module.exports = function(io) {
                 return populateServer(GameServer.findOne({ code: serverCode, status: { $ne: 'del' } }));
             });
             if (server) {
+                notifyDetail(serverCode);
                 io.to(serverCode).emit('gameReStarted', { serverCode, server });
             }
         }, 'An error occurred while restarting the game');
@@ -502,6 +512,7 @@ module.exports = function(io) {
                 if (!server) {
                     return null;
                 }
+                server.lastActivityAt = new Date();
                 server.gameStatus = 'waiting';
                 server.buzzOrder = [];
                 await server.save();
@@ -509,6 +520,7 @@ module.exports = function(io) {
             });
 
             if (updated) {
+                notifyDetail(serverCode);
                 io.to(serverCode).emit('gameCancelled', { serverCode });
             }
         }, 'An error occurred while cancelling the game');
@@ -529,19 +541,18 @@ module.exports = function(io) {
                     code: serverCode,
                     status: { $ne: 'del' },
                     gameStatus: { $in: ['inProgress', 'buzzed'] },
-                    players: { $elemMatch: { user: user._id, role: { $ne: 'host' } } },
+                    players: { $elemMatch: { user: user._id, role: 'user', state: 'online' } },
                     buzzOrder: { $nin: [user._id] },
                 },
                 {
                     $push: { buzzOrder: user._id },
                     $set: {
                         gameStatus: 'buzzed',
-                        'players.$[p].state': 'online',
+                        lastActivityAt: new Date(),
                     },
                 },
                 {
                     returnDocument: 'after',
-                    arrayFilters: [{ 'p.user': user._id }],
                 }
             );
 
@@ -551,6 +562,7 @@ module.exports = function(io) {
 
             const serverUpdated = await populateServer(GameServer.findById(updated._id));
             if (serverUpdated) {
+                notifyDetail(serverCode);
                 io.to(serverCode).emit('playerBuzzed', { serverCode, server: serverUpdated });
             }
         }), 'An error occurred while processing the buzz event');
@@ -606,13 +618,11 @@ module.exports = function(io) {
         }, 'An error occurred while declining the answer');
 
         safeOn('userLeaving', async ({ serverCode } = {}) => {
-            console.log('user disconnected leaving');
-            if (serverCode) {
-                socket.leave(serverCode);
-                presence.removeJoinedServer(socket.id, serverCode);
-                presence.removeObserver(serverCode, socket.id);
-            }
-            await handleUserDisconnect(socket.id);
+            if (typeof serverCode !== 'string' || !serverCode) return;
+            socket.leave(serverCode);
+            presence.removeJoinedServer(socket.id, serverCode);
+            presence.removeObserver(serverCode, socket.id);
+            await handleUserDisconnect(socket.id, serverCode);
         }, 'An error occurred while handling user leave');
 
         safeOn('disconnect', async () => {
@@ -634,6 +644,7 @@ module.exports = function(io) {
                 if (!doc) {
                     return null;
                 }
+                doc.lastActivityAt = new Date();
                 doc.options = options;
                 await doc.save({ validateBeforeSave: true });
                 return doc;
@@ -644,6 +655,8 @@ module.exports = function(io) {
                 return;
             }
 
+            notifyLists(serverCode);
+            notifyDetail(serverCode);
             io.to(serverCode).emit('serverOptionsUpdated', { serverCode, options: server.options });
         }), 'An error occurred while updating server options');
 
@@ -790,6 +803,7 @@ module.exports = function(io) {
                     return null;
                 }
 
+                doc.lastActivityAt = new Date();
                 doc.gameStatus = 'waiting';
                 doc.buzzOrder = [];
                 doc.players.forEach(player => {
@@ -800,6 +814,7 @@ module.exports = function(io) {
             });
 
             if (server) {
+                notifyDetail(serverCode);
                 io.to(serverCode).emit('gameReStarted', { serverCode, server });
             }
         }, 'An error occurred while resetting scores');
@@ -872,7 +887,8 @@ module.exports = function(io) {
                 removed.push(serverCode);
                 if (result.deleted) {
                     io.to(serverCode).emit('serverDeleted', { serverCode });
-                    io.to(watchRoom(serverCode)).emit('serverDeleted', { serverCode });
+                    notifyLists(serverCode);
+                    notifyDetail(serverCode);
                 } else {
                     await emitPlayersUpdate(serverCode, result.serverId);
                 }
@@ -903,7 +919,8 @@ module.exports = function(io) {
 
             if (deleted) {
                 io.to(serverCode).emit('serverDeleted', { serverCode });
-                io.to(watchRoom(serverCode)).emit('serverDeleted', { serverCode });
+                notifyLists(serverCode);
+                notifyDetail(serverCode);
             }
         }, 'An error occurred while deleting the server');
 
@@ -979,8 +996,14 @@ module.exports = function(io) {
             }
         }), 'An error occurred while disconnecting a socket');
 
+        let lastHeartbeat = Date.now();
         socket.on('ping-server', (startTime) => {
             socket.emit('pong-server', { startTime });
+            const now = Date.now();
+            if (now - lastHeartbeat < 60_000) return;
+            lastHeartbeat = now;
+            User.updateOne({ socketId: socket.id }, { $max: { lastSeenAt: new Date(now) } })
+                .catch(error => console.error('Failed to update lastSeenAt:', error));
         });
     });
 };

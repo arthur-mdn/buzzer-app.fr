@@ -122,19 +122,18 @@ describe('atomic buzz uniqueness', () => {
                         _id: server._id,
                         status: { $ne: 'del' },
                         gameStatus: { $in: ['inProgress', 'buzzed'] },
-                        players: { $elemMatch: { user: player._id, role: { $ne: 'host' } } },
+                        players: { $elemMatch: { user: player._id, role: 'user', state: 'online' } },
                         buzzOrder: { $nin: [player._id] },
                     },
                     {
                         $push: { buzzOrder: player._id },
                         $set: {
                             gameStatus: 'buzzed',
-                            'players.$[p].state': 'online',
+                            lastActivityAt: new Date(),
                         },
                     },
                     {
                         returnDocument: 'after',
-                        arrayFilters: [{ 'p.user': player._id }],
                     }
                 ))
             );

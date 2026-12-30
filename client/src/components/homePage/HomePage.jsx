@@ -178,8 +178,10 @@ function HomePage() {
                     className={`home-page__tabs-track${isDragging ? ' home-page__tabs-track--dragging' : ''}`}
                     style={trackStyle}
                 >
-                    {tabs.map((tab) => (
-                        <div key={tab.key} className="home-page__tab-panel">{tab.panel}</div>
+                    {tabs.map((tab, index) => (
+                        <div key={tab.key} className="home-page__tab-panel">
+                            {tab.key === 'servers' && currentTab !== index ? null : tab.panel}
+                        </div>
                     ))}
                 </div>
             </div>

@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { FaCheck, FaChevronRight, FaUserGroup } from 'react-icons/fa6';
 import BlasonServerViewer from '../host/BlasonServerViewer.jsx';
-import { countOnlinePlayers, sortServersByRecency } from '../../utils/serverList.js';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 
 function ServerList({
@@ -13,17 +12,16 @@ function ServerList({
     onToggleSelect,
 }) {
     const { t } = useLanguage();
-    const sortedServers = useMemo(() => sortServersByRecency(servers), [servers]);
     const selectedSet = useMemo(() => new Set(selectedCodes), [selectedCodes]);
 
-    if (sortedServers.length === 0) {
+    if (servers.length === 0) {
         return <p className="server-list__empty">{emptyMessage}</p>;
     }
 
     return (
         <ul className={`server-list${selectable ? ' server-list--selectable' : ''}`}>
-            {sortedServers.map((server) => {
-                const onlinePlayersCount = countOnlinePlayers(server);
+            {servers.map((server) => {
+                const onlinePlayersCount = server.onlineCount;
                 const isSelected = selectedSet.has(server.code);
 
                 return (

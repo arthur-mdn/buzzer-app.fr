@@ -20,6 +20,7 @@ const gameRoutes = require('./routes/gameRoutes');
 const gameSockets = require('./sockets/gameSockets');
 const database = require('./others/database');
 const GameServer = require("./models/GameServer");
+const { resumeScoreWrites } = require('./others/scoreLog');
 
 const app = express();
 const server = http.createServer(app);
@@ -41,8 +42,9 @@ app.use(express.json());
 async function setAllUsersOffline() {
     try {
         await GameServer.updateMany(
-            { status: { $ne: 'del' } },
-            { $set: { 'players.$[].state': 'offline' } }
+            { status: { $ne: 'del' }, 'players.state': 'online' },
+            { $set: { 'players.$[].state': 'offline' } },
+            { timestamps: false }
         );
         console.log("all servers members set to offline");
     } catch (error) {
@@ -55,7 +57,7 @@ async function clampNegativeScores() {
         const result = await GameServer.updateMany(
             { status: { $ne: 'del' }, 'players.score': { $lt: 0 } },
             { $set: { 'players.$[p].score': 0 } },
-            { arrayFilters: [{ 'p.score': { $lt: 0 } }] }
+            { timestamps: false, arrayFilters: [{ 'p.score': { $lt: 0 } }] }
         );
         if (result.modifiedCount > 0) {
             console.log(`clamped negative scores on ${result.modifiedCount} server(s)`);
@@ -70,6 +72,7 @@ async function start() {
         await database.connect();
         await setAllUsersOffline();
         await clampNegativeScores();
+        await resumeScoreWrites();
 
         app.use(userRoutes);
         app.use(gameRoutes);

@@ -1924,29 +1924,22 @@ progress::-moz-progress-bar {
   opacity: 0.8;
 }
 
-.admin-empty-servers {
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-  margin-top: 0.35rem;
-}
-
-.admin-empty-servers__toggle {
+.server-pagination {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  width: 100%;
-  margin: 0;
-  padding: 0.7rem 0.85rem;
-  border: 2px solid rgba(255, 255, 255, 0.14);
-  border-radius: 0.75rem;
-  background: linear-gradient(180deg, #353b4a 0%, #252a36 100%);
-  color: rgba(255, 255, 255, 0.85);
-  font-family: "Fredoka One", sans-serif;
+  justify-content: center;
+  gap: 1rem;
+  padding: 0.4rem 0;
   font-size: 0.9rem;
-  letter-spacing: 0.02rem;
-  cursor: pointer;
+}
+
+.server-pagination .btn-push {
+  padding: 0.55rem 0.9rem;
+}
+
+.server-pagination .btn-push:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .navbar-bottom__item--home.active .navbar-bottom__icon-shell {

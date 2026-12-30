@@ -46,3 +46,15 @@ Open [http://localhost:5174](http://localhost:5174) in your browser.
 docker compose up --build
 ```
 MongoDB is not published on the host in development; the API reaches it on the Docker network only.
+
+## Room lists and activity
+
+Deploy the client and API together. The authenticated routes `/user-servers`, `/public-servers` and `/admin-servers` now return `{ servers, page, hasMore }`. Pages start at `?page=1` and contain up to 25 summaries. The admin list requires at least one online member, including the host. Observers do not count.
+
+Mongoose builds the indexes on startup. Existing records keep their original dates. No historical activity dates are inferred and no expiration policy is enabled.
+
+- `users.lastSeenAt` tracks presence, with heartbeat writes limited to once per minute per socket.
+- `gameservers.lastActivityAt` tracks creation, joins, configuration and game actions. A disconnect or server restart does not refresh it.
+- `gameservers.players[].lastScoreAt` records the latest award or deduction. Each effective change also creates a `scoreevents` record with `server`, `user`, `kind`, `delta`, `scoreAfter` and `awardedAt`. Resetting a score preserves the log. Pending writes are retried on the next answer or server restart.
+
+For integration tests, run `BUZZER_INTEGRATION_DB=mongodb://127.0.0.1:27017/buzzer-test npm test` from `server/` against a disposable MongoDB instance.

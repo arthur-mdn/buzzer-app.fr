@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { Schema } = mongoose;
+const ScoreEvent = require('./ScoreEvent');
 
 const GameServerSchema = new mongoose.Schema({
     name: {
@@ -17,6 +18,14 @@ const GameServerSchema = new mongoose.Schema({
     hostId: {
         type: String,
         required: true,
+    },
+    lastActivityAt: Date,
+    // Persist the event atomically with the score, even on standalone MongoDB.
+    pendingScores: {
+        type: [ScoreEvent.schema],
+        excludeIndexes: true,
+        select: false,
+        default: undefined,
     },
     gameStatus: {
         type: String,
@@ -37,6 +46,7 @@ const GameServerSchema = new mongoose.Schema({
                 default: "offline",
                 enum: ['online', 'offline'],
             },
+            lastScoreAt: Date,
             score: {
                 type: Number,
                 required: true,
@@ -107,5 +117,20 @@ const GameServerSchema = new mongoose.Schema({
         enum: ['ok', 'del'],
     }
 }, { timestamps: true });
+
+GameServerSchema.index({ 'players.user': 1, updatedAt: -1, _id: -1 });
+GameServerSchema.index({ 'options.isPublic': 1, updatedAt: -1, _id: -1 });
+GameServerSchema.index(
+    { 'players.state': 1, updatedAt: -1, _id: -1 },
+    { partialFilterExpression: { 'players.state': 'online' } }
+);
+GameServerSchema.index(
+    { 'players.user': 1, 'players.state': 1 },
+    { partialFilterExpression: { 'players.state': 'online' } }
+);
+GameServerSchema.index(
+    { 'pendingScores._id': 1 },
+    { partialFilterExpression: { 'pendingScores.0': { $exists: true } } }
+);
 
 module.exports = mongoose.model('GameServer', GameServerSchema);

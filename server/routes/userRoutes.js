@@ -1,8 +1,9 @@
 const express = require('express');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const { generateTokenPair, verifyToken, verifyRefreshToken } = require('../others/jwtUtils');
 const { generateUserId, authenticateToken } = require('../others/utils');
 const GameServer = require('../models/GameServer');
+const { listServers, activeServersFilter } = require('../others/serverList');
 const User = require('../models/User');
 const router = express.Router();
 const config = require('../others/config');
@@ -55,6 +56,7 @@ router.post('/registerUser', registerUserLimiter, adminPasswordAttemptLimiter, a
         const user = new User({
             userId,
             userName: normalizedName,
+            lastSeenAt: new Date(),
             userRole: isAdmin ? 'admin' : 'user',
             userPicture: { smiley: userPictureSmiley, color: userPictureColor },
             userLanguage: language,
@@ -147,7 +149,7 @@ router.post('/setUserName', async (req, res) => {
         const user = await User.findOneAndUpdate(
             { userId: req.userId },
             { $set: { userName: normalizedName } },
-            { new: true, runValidators: true }
+            { returnDocument: 'after', runValidators: true }
         );
 
         if (!user) {
@@ -162,62 +164,23 @@ router.post('/setUserName', async (req, res) => {
 });
 
 router.get('/user-servers', async (req, res) => {
-    try {
-        const user = await User.findOne({ userId: req.userId });
-        if (user) {
-            const servers = await GameServer.find({
-                'players.user': user._id,
-                status: { $ne: 'del' }
-            })
-                .sort({ updatedAt: -1, _id: -1 })
-                .populate({ path: 'players.user', select: USER_PUBLIC_FIELDS });
-            res.json(servers);
-        } else {
-            res.status(403).json({ success: false, message: "Utilisateur introuvable." });
-        }
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ success: false, message: "Internal Server Error" });
+    const user = await User.findOne({ userId: req.userId }).select('_id').lean();
+    if (!user) {
+        return res.status(403).json({ success: false, message: 'Utilisateur introuvable.' });
     }
+    res.json(await listServers({ 'players.user': user._id }, req.query.page));
 });
 
 router.get('/public-servers', async (req, res) => {
-    try {
-        const publicServers = await GameServer.find({
-            'options.isPublic': true,
-            status: { $ne: 'del' }
-        })
-            .sort({ updatedAt: -1, _id: -1 })
-            .populate({ path: 'players.user', select: USER_PUBLIC_FIELDS });
-
-        res.json(publicServers);
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ success: false, message: "Internal Server Error" });
-    }
+    res.json(await listServers({ 'options.isPublic': true }, req.query.page));
 });
 
 router.get('/admin-servers', async (req, res) => {
-    try {
-        const user = await User.findOne({ userId: req.userId });
-        if (user) {
-            if (user.userRole === "admin") {
-                const servers = await GameServer.find({
-                    status: { $ne: 'del' }
-                })
-                    .sort({ updatedAt: -1, _id: -1 })
-                    .populate({ path: 'players.user', select: USER_PUBLIC_FIELDS });
-                res.json(servers);
-            } else {
-                res.status(403).json({ success: false, message: "Rôle administrateur requis." });
-            }
-        } else {
-            res.status(403).json({ success: false, message: "Utilisateur introuvable." });
-        }
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ success: false, message: "Internal Server Error" });
+    const admin = await User.exists({ userId: req.userId, userRole: 'admin' });
+    if (!admin) {
+        return res.status(403).json({ success: false, message: 'Rôle administrateur requis.' });
     }
+    res.json(await listServers(activeServersFilter(), req.query.page));
 });
 
 router.get('/admin/server/:serverCode', async (req, res) => {
@@ -235,7 +198,7 @@ router.get('/admin/server/:serverCode', async (req, res) => {
             status: { $ne: 'del' },
         })
             .populate({ path: 'players.user', select: USER_PUBLIC_FIELDS })
-            .populate({ path: 'buzzOrder', select: USER_PUBLIC_FIELDS });
+            .lean();
 
         if (!server) {
             return res.status(404).json({ success: false, message: 'Server not found' });
@@ -250,6 +213,7 @@ router.get('/admin/server/:serverCode', async (req, res) => {
                 role: player.role,
                 state: player.state,
                 score: player.score,
+                lastScoreAt: player.lastScoreAt,
                 wins: player.wins,
                 connectedAt: player.state === 'online' && playerUserId
                     ? presence.getConnectedAtForUser(playerUserId)
@@ -268,6 +232,7 @@ router.get('/admin/server/:serverCode', async (req, res) => {
                 blason: server.blason,
                 createdAt: server.createdAt,
                 updatedAt: server.updatedAt,
+                lastActivityAt: server.lastActivityAt,
                 players,
             },
         });
