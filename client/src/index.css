@@ -480,6 +480,67 @@ nav .btn-push{
   padding: 1rem 1.1rem 1.15rem;
 }
 
+.blindset-notice {
+  box-sizing: border-box;
+  padding: 1rem 1.15rem;
+  border: 1px solid #93dfff66;
+  border-radius: 0.9rem;
+  background: linear-gradient(140deg, #203b55, #172335);
+  color: #f4f9ff;
+  font: 0.95rem/1.5 system-ui, sans-serif;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.landing-main .blindset-notice {
+  width: min(34rem, 100% - 2.5rem);
+  margin: 0 auto 1rem;
+}
+
+.about-modal .blindset-notice {
+  margin-bottom: 1rem;
+}
+
+.blindset-notice__title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  font: 400 1.12rem/1.3 "Fredoka One", sans-serif;
+  color: #fff;
+}
+
+.blindset-notice__title img {
+  flex: none;
+}
+
+.blindset-notice__title span {
+  text-wrap: balance;
+}
+
+.blindset-notice p {
+  margin: 0.55rem 0;
+}
+
+.blindset-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #9de5ff;
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}
+
+.blindset-link svg {
+  flex: none;
+  font-size: 0.8em;
+}
+
+.blindset-link:hover,
+.blindset-link:focus-visible {
+  color: #fff;
+}
+
 .about-modal__text {
   min-width: 0;
   width: 100%;

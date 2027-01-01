@@ -2,12 +2,14 @@ import { Link } from 'react-router-dom';
 import { FaGithub, FaPaypal } from 'react-icons/fa6';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { localePath } from '../../i18n/seoMeta.js';
+import BlindSetNotice from '../BlindSetNotice.jsx';
 
 function AboutModalContent() {
     const { t, language } = useLanguage();
 
     return (
         <>
+            <BlindSetNotice heading="h3" />
             <div className="about-modal__text">
                 <p>{t('about.p1')}</p>
                 <p>{t('about.p2')}</p>

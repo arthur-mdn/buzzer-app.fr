@@ -3,6 +3,10 @@ A buzzer-app with a server and a client.
 Made with React, NodeJS and Socket.io.
 Useful for quizzes and games for your parties like blind-test.
 
+The BlindSet Studio team is taking over development of the phone buzzer to integrate it into their Mac app for quizzes and music rounds. Buzzer App will continue to receive security fixes. No further major updates are planned except by special request.
+
+**[Explore the BlindSet Studio phone buzzer](https://blindset.fr/buzzer-telephone-quiz/)**
+
 Requires **Node.js 26+**.
 
 ## Installation

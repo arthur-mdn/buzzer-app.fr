@@ -1,4 +1,5 @@
 export const SITE_ORIGIN = 'https://buzzer-app.fr';
+export const BLINDSET_BUZZER_URL = 'https://blindset.fr/buzzer-telephone-quiz/';
 
 export const SEO_LOCALES = ['fr', 'en', 'es', 'de', 'zh', 'ru'];
 

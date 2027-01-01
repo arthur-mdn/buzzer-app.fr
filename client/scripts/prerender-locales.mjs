@@ -1,7 +1,9 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { translate } from '../src/i18n/translations.js';
 import {
+  BLINDSET_BUZZER_URL,
   HREFLANG,
   HTML_LANG,
   OG_LOCALE,
@@ -77,7 +79,7 @@ function buildJsonLd(lang, seo) {
   };
 }
 
-function buildRootArticle(seo) {
+function buildRootArticle(seo, lang) {
   const steps = seo.steps
     .map((step) => `            <li>${escapeHtml(step)}</li>`)
     .join('\n');
@@ -110,6 +112,13 @@ ${steps}
           <ul>
 ${bullets}
           </ul>
+        </section>
+        <p><a href="/jouer">${escapeHtml(translate(lang, 'landing.createProfile'))}</a></p>
+        <section>
+          <h2><img src="/blindset-studio.webp" alt="" width="44" height="44" /> ${escapeHtml(translate(lang, 'blindset.title'))}</h2>
+          <p>${escapeHtml(translate(lang, 'blindset.integration'))}</p>
+          <p>${escapeHtml(translate(lang, 'blindset.maintenance'))}</p>
+          <a href="${escapeAttr(BLINDSET_BUZZER_URL)}" target="_blank" rel="noopener noreferrer">${escapeHtml(translate(lang, 'blindset.link'))}</a>
         </section>
         <footer>
           <p>Buzzer App · Arthur Mondon · <a href="https://mondon.pro/projet/buzzer-app">mondon.pro</a></p>
@@ -221,7 +230,7 @@ function localizeHtml(template, lang) {
   html = replaceMetaByName(html, 'twitter:description', seo.twitterDescription);
 
   html = replaceJsonLd(html, buildJsonLd(lang, seo));
-  html = replaceRootInner(html, buildRootArticle(seo));
+  html = replaceRootInner(html, buildRootArticle(seo, lang));
 
   return html;
 }

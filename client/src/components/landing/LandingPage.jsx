@@ -16,6 +16,7 @@ import {
 } from 'react-icons/fa6';
 import { useLanguage } from '../../i18n/LanguageContext.jsx';
 import { isSeoPathLocale, localePath } from '../../i18n/seoMeta.js';
+import BlindSetNotice from '../BlindSetNotice.jsx';
 
 function LandingPage({ authenticated = false }) {
     const { t, language, languages, setLanguage } = useLanguage();
@@ -221,6 +222,8 @@ function LandingPage({ authenticated = false }) {
                         {finalLabel}
                     </Link>
                 </section>
+
+                <BlindSetNotice />
             </main>
 
             <footer className="landing-footer">
