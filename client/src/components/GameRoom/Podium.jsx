@@ -7,7 +7,6 @@ function Podium({ players }) {
         .filter(player => player.role !== 'host' && player.score > 0)
         .sort((a, b) => b.score - a.score);
     const topThreePlayers = filteredPlayers.slice(0, 3);
-    console.log(players)
     return (
         <div>
 

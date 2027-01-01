@@ -15,7 +15,6 @@ function HostGameRoom() {
 
     useEffect(() => {
         if (gameState === 'buzzed' && buzzOrder.length > 0) {
-            // console.log(buzzOrder)
             const latestBuzzer = buzzOrder[0].userName;
             setMessage(t('game.playerBuzzed', { name: latestBuzzer }));
         }
@@ -35,23 +34,19 @@ function HostGameRoom() {
     };
 
     const handleAcceptAnswer = () => {
-        console.log("accept")
         socket.emit('acceptAnswer', { userId: buzzOrder[0].userId, serverCode: serverCode });
     };
     const handleAcceptBonusAnswer = () => {
-        console.log("accept with bonus")
         socket.emit('acceptAnswerBonus', { userId: buzzOrder[0].userId, serverCode: serverCode });
     };
 
 
     const handleDeclineAnswer = () => {
-        console.log("decline")
         socket.emit('declineAnswer', { userId: buzzOrder[0].userId, serverCode: serverCode });
     };
 
 
     const handleNewGame = () => {
-        console.log("handleNewGame")
         socket.emit('newGame', { serverCode: serverCode });
     };
 

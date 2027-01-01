@@ -5,7 +5,7 @@ Useful for quizzes and games for your parties like blind-test.
 
 The BlindSet Studio team is taking over development of the phone buzzer to integrate it into their Mac app for quizzes and music rounds. Buzzer App will continue to receive security fixes. No further major updates are planned except by special request.
 
-**[Explore the BlindSet Studio phone buzzer](https://blindset.fr/buzzer-telephone-quiz/)**
+<a href="https://blindset.fr/buzzer-telephone-quiz/"><img src="client/public/blindset-studio.webp" alt="" width="32" height="32" align="middle" /> <strong>Explore the BlindSet Studio phone buzzer</strong></a>
 
 Requires **Node.js 26+**.
 

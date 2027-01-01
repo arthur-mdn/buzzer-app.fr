@@ -18,7 +18,8 @@ ENV VITE_PORT=$VITE_PORT \
     VITE_SERVER_SOCKET_URL=$VITE_SERVER_SOCKET_URL \
     VITE_SEND_PINGS=$VITE_SEND_PINGS
 
-RUN npm run build
+# Vite preserves public file permissions. Nginx workers need read access to the build.
+RUN npm run build && chmod -R a+rX dist
 
 FROM nginx:alpine
 COPY --from=build /app/dist /usr/share/nginx/html

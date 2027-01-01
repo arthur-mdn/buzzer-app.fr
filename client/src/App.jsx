@@ -90,8 +90,6 @@ function AppContent() {
     const isBooting = status === 'initial' || status === 'authenticated';
 
     const setupSocket = useCallback(() => {
-        console.log('setup');
-        console.log(config.serverSocketUrl);
         if (socketRef.current) {
             socketRef.current.removeAllListeners();
             socketRef.current.disconnect();
@@ -103,7 +101,6 @@ function AppContent() {
         });
 
         socketRef.current.on('socketIdUpdated', () => {
-            console.log('socketIdUpdated');
             setStatus('socketReady');
             setIsWaitingForPong(false);
         });
@@ -155,7 +152,6 @@ function AppContent() {
     }, [setLanguage]);
 
     const authenticateUser = useCallback(async () => {
-        console.log('Authenticating user...');
         try {
             const result = await authenticateWithStoredToken();
             if (result.reason === 'noToken') {
@@ -214,12 +210,10 @@ function AppContent() {
     }, [ping]);
 
     const onRegisterSuccess = () => {
-        console.log('Register success...');
         authenticateUser();
     };
 
     const onLogout = () => {
-        console.log('logout...');
         clearAuthStorage();
         window.location.reload();
     };

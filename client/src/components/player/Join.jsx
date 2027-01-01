@@ -24,10 +24,6 @@ function Join({ onClose }) {
         }
     };
 
-    const handleCodeScanError = (error) => {
-        console.error('QR Code Scan Error:', error);
-    };
-
     const handleJoinSubmit = async (e) => {
         e.preventDefault();
 
@@ -67,10 +63,7 @@ function Join({ onClose }) {
                 <Modal isOpen={true} title={t('join.scanTitle')} onClose={() => setShowScanner(false)}>
                     <div className="modal_content">
                         <Suspense fallback={<p>{t('join.scannerLoading')}</p>}>
-                            <QRCodeScanner
-                                qrCodeSuccessCallback={handleCodeScanned}
-                                qrCodeErrorCallback={handleCodeScanError}
-                            />
+                            <QRCodeScanner qrCodeSuccessCallback={handleCodeScanned} />
                         </Suspense>
                     </div>
                 </Modal>

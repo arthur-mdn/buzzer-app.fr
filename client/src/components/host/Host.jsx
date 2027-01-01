@@ -46,7 +46,6 @@ function Host({ onClose }) {
             }
 
             const token = getStorageItem(STORAGE_KEYS.token);
-            console.log(`${autoRestartAfterDecline} ${deductPointOnWrongAnswer} ${isPublic} ${answerPoint} ${winPoint}`)
 
             const response = await fetch(`${config.serverUrl}/create-server`, { // Assurez-vous que l'URL est correcte
                 method: 'POST',
